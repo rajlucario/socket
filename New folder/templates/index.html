@@ -1,0 +1,64 @@
+<!-- templates/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-time Chat</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="chat-container">
+        <h1>Flask-SocketIO Chat</h1>
+        <div id="messages" class="messages-box">
+            <!-- Messages will be dynamically inserted here -->
+        </div>
+        <form id="message-form" class="message-input-area">
+            <input type="text" id="message-input" placeholder="Type a message..." autocomplete="off">
+            <button type="submit">Send</button>
+        </form>
+    </div>
+
+    <script>
+        const socket = io.connect('http://' + document.domain + ':' + location.port);
+        let mySid = ''; // Variable to store our own session ID
+
+        // Listen for the 'connected' event from the server to get our unique ID
+        socket.on('connected', (data) => {
+            mySid = data.sid;
+            console.log('My session ID is:', mySid);
+        });
+
+        document.getElementById('message-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const messageInput = document.getElementById('message-input');
+            const message = messageInput.value.trim();
+
+            if (message) {
+                socket.send(message);
+                messageInput.value = '';
+            }
+        });
+
+        // UPDATED: Handle the message payload (msg + sid) from the server
+        socket.on('message', (data) => {
+            const messagesBox = document.getElementById('messages');
+            const msgElement = document.createElement('div');
+            
+            // Check if the message was sent by us or by someone else
+            if (data.sid === mySid) {
+                // This is our own message
+                msgElement.className = 'message sent';
+            } else {
+                // This is a message from another user
+                msgElement.className = 'message received';
+            }
+
+            msgElement.textContent = data.msg;
+            messagesBox.appendChild(msgElement);
+            messagesBox.scrollTop = messagesBox.scrollHeight;
+        });
+    </script>
+</body>
+</html>
